@@ -350,6 +350,64 @@ impl JarFile {
     }
 }
 
+/// 用本机真实客户端 jar 完整建一次库，核对新版本能否建成。
+///
+/// 其余用例用的都是构造出来的迷你 jar，验不出真实客户端里的资源组织方式
+/// 有没有变化（模型目录调整、语言文件改名、blockstate 结构变动等）。这类
+/// 变化不会让单测失败，却会让某个版本建出空库或缺贴图。设置 `SM_MC_JAR`
+/// 指向客户端 jar 即可跑一次真实构建，要求方块、模型、贴图都不为空，且
+/// jar 自带的数据版本能映射回版本名。
+///
+/// 与 `tests/real_project.rs` 同样标 `#[ignore]`：不设环境变量时报告里显示
+/// 「未运行」，而不是伪装成通过。
+#[test]
+#[ignore = "需指定 SM_MC_JAR 指向真实客户端 jar"]
+fn real_client_jar_builds_a_non_empty_pack() {
+    let jar_path = std::env::var("SM_MC_JAR").expect("需设置 SM_MC_JAR 指向客户端 jar");
+    let d = tmp("real");
+    let out = d.join("real.dat.z");
+
+    let jar = JarFile::open(&jar_path).expect("应能打开客户端 jar");
+    let raw = jar
+        .read("version.json")
+        .expect("客户端 jar 里应有 version.json");
+    let json: serde_json::Value = serde_json::from_slice(&raw).expect("version.json 应是合法 JSON");
+    let data_version = json["world_version"]
+        .as_i64()
+        .expect("version.json 缺少 world_version") as i32;
+    let version_name = crate::mc::ver::version_name_from_data_version(data_version);
+    assert!(
+        !version_name.is_empty(),
+        "数据版本 {data_version} 在版本表里没有对应版本名"
+    );
+
+    let stats = build_pack_to_with_langs(
+        &jar_path,
+        out.to_str().unwrap(),
+        &version_name,
+        data_version,
+        false,
+        Vec::new(),
+    )
+    .expect("真实客户端 jar 应能建成方块库");
+
+    assert!(stats.blocks > 0, "建出的库没有方块：{stats:?}");
+    assert!(stats.models > 0, "建出的库没有模型：{stats:?}");
+    assert!(stats.textures > 0, "建出的库没有贴图：{stats:?}");
+    assert_eq!(
+        stats.failed_blockstates, 0,
+        "有 blockstate 解析失败，说明资源格式变了：{stats:?}"
+    );
+
+    let db = crate::block::db::BlockDb::load(out.to_str().unwrap(), false)
+        .expect("建出的包应能被方块库读回");
+    assert_eq!(
+        db.pick_version(data_version),
+        Some(0),
+        "读回的包应只含建库时的那个版本"
+    );
+}
+
 /// 从 jar 文件构建资源包并落盘（不带 jar 之外的语言表）。
 ///
 /// 返回产出信息；`out_path` 已存在时直接覆盖——导入是幂等操作，

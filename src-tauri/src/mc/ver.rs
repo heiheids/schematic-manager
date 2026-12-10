@@ -165,6 +165,7 @@ pub const DATA_VERSIONS: &[(i32, &str)] = &[
     (5119, "26.4-snapshot-1"),
     (5120, "26.4-snapshot-2"),
     (5122, "26.4-snapshot-3"),
+    (5136, "26.4"),
 ];
 
 /// 由 dataVersion 推断游戏版本名。

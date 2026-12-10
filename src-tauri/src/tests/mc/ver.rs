@@ -48,6 +48,8 @@ fn unknown_high_version_returns_last() {
 #[test]
 fn well_known_data_versions_map_to_expected_names() {
     let anchors = [
+        (5136, "26.4"),
+        (4903, "26.2"),
         (3465, "1.20.1"),
         (3120, "1.19.2"),
         (2975, "1.18.2"),

@@ -49,6 +49,9 @@ Thumbs.db
 backups/
 diag.log
 
+# 改动前的源码备份目录（内含 zip 与操作记录），只留本地
+*工程备份/
+
 # 本地构建日志（演练 tauri build 时产生）
 build_out.log
 

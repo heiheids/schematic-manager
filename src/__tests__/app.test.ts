@@ -3727,7 +3727,7 @@ describe("版本库", () => {
   });
 
   it("已就绪与已装的版本排在列表最前", async () => {
-    // 支持的正式版有 49 个，列表很长；用户最常看「我已经有哪些」，
+    // 支持的正式版数量多，列表很长；用户最常看「我已经有哪些」，
     // 因此已建好基础库的、本机装了可直接建的都要排在前面
     stubInvoke({
       base_db_status: { versions: [{ name: "1.21", dataVersion: 3953 }], entityAvailable: true, supported },
